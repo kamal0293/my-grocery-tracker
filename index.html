@@ -1,0 +1,544 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#176b55"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Grocery Tracker"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-192.png"><title>My Grocery Tracker</title>
+<style>
+:root{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#17231f;background:#f4f7f5;--green:#176b55;--line:#dce6e1}*{box-sizing:border-box}body{margin:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}header{background:var(--green);color:white;padding:22px 18px 18px}header h1{margin:0;font-size:23px}header p{margin:5px 0 0;opacity:.88;font-size:13px}.wrap{max-width:900px;margin:auto;padding:15px}.tabs{display:flex;gap:8px;overflow:auto;margin-bottom:14px}.tabs button,.action{border:0;border-radius:10px;padding:10px 13px;background:#e3eee9;color:#174c3e;font-weight:650;white-space:nowrap}.tabs button.active,.primary{background:var(--green);color:white}.panel{background:white;border:1px solid var(--line);border-radius:15px;padding:15px;margin-bottom:14px;box-shadow:0 2px 8px #183c2c08}.panel h2{font-size:17px;margin:0 0 12px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.field{display:flex;flex-direction:column;gap:5px}.field.full{grid-column:1/-1}label{font-size:12px;color:#52645c;font-weight:650}input,select{width:100%;border:1px solid #cad8d1;border-radius:9px;padding:11px;font:inherit;background:white;min-width:0}button{cursor:pointer;font:inherit}.primary{padding:12px 16px;border:0;border-radius:10px;font-weight:700}.secondary{padding:10px 13px;border:1px solid var(--line);border-radius:9px;background:white;color:#245344}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}.stat{background:#f0f6f3;padding:12px;border-radius:11px}.stat small{display:block;color:#61736b;font-size:11px}.stat strong{display:block;font-size:19px;margin-top:4px;overflow-wrap:anywhere}.record{display:flex;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid #edf1ef}.record:last-child{border:0}.record strong{display:block}.muted{font-size:12px;color:#687970;margin-top:3px}.amount{font-weight:750;white-space:nowrap}.record-actions{display:flex;gap:6px;margin-top:7px}.record-actions button{font-size:12px;padding:5px 8px}.hidden{display:none!important}.note{font-size:12px;color:#64766e;line-height:1.5}.tablewrap{overflow:auto}table{border-collapse:collapse;width:100%;font-size:13px}th,td{text-align:left;padding:9px;border-bottom:1px solid var(--line);white-space:nowrap}th{color:#52645c}.good{color:#087c4b}.bad{color:#b34b35}.danger{color:#a33}.empty{text-align:center;color:#74847c;padding:22px 8px}.pill{font-size:11px;background:#eaf3ef;border-radius:20px;padding:4px 8px;color:#245344}
+@media(max-width:520px){.stats{grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr 1fr}.panel{padding:13px}.wrap{padding:12px}}
+.cart-record{display:block}.cart-main{width:100%}.cart-heading{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}.cart-values{display:flex;align-items:center;gap:22px;flex-wrap:wrap;margin-top:9px}.cart-values span{display:flex;gap:6px;align-items:baseline}.cart-values small{font-size:11px;color:#687970}.cart-values b{font-size:13px;font-weight:650}@media(max-width:520px){.cart-values{gap:10px 16px}.cart-values span{min-width:calc(50% - 10px)}}
+.purchase-amount-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0 16px}.purchase-amount-card{background:#f0f6f3;border:1px solid var(--line);border-radius:11px;padding:12px}.purchase-amount-card small{display:block;color:#61736b;font-size:12px}.purchase-amount-card strong{display:block;font-size:21px;margin-top:4px;overflow-wrap:anywhere}.purchase-amount-card.filtered{background:#f7faf8}.date-filter{display:flex;align-items:center;gap:5px;font-size:12px;color:#52645c}.date-filter input{width:auto;min-width:145px;padding:9px}.brand-pill{background:#f3f0e5;color:#66562a}@media(max-width:520px){.record-filters{width:100%}.record-filters>input{max-width:none!important;flex:1 1 100%}.purchase-amount-summary{grid-template-columns:1fr}.purchase-amount-card strong{font-size:19px}.date-filter{flex:1}.date-filter input{min-width:0;width:100%}}\n</style><style>
+.modal{position:fixed;inset:0;background:rgba(15,30,25,.48);display:flex;align-items:center;justify-content:center;padding:18px;z-index:9999}
+.modal.hidden{display:none}
+.modal-card{background:#fff;border-radius:18px;padding:22px;width:min(620px,100%);box-shadow:0 18px 60px rgba(0,0,0,.25)}
+.modal-card h2{margin:0}
+
+.manage-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #edf1ef}
+.manage-row:last-child{border-bottom:0}
+.manage-row strong{font-size:14px;min-width:0;overflow-wrap:anywhere}
+.manage-row .row{flex-wrap:nowrap;flex-shrink:0}
+.manage-row button{font-size:12px;padding:6px 9px}
+.expiry-batch-row{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end;padding:8px;background:#f4f8f6;border:1px solid var(--line);border-radius:10px;margin-top:8px}.expiry-record{display:grid;grid-template-columns:minmax(130px,1.4fr) minmax(85px,.8fr) minmax(100px,1fr) minmax(120px,1fr);gap:10px;align-items:center;padding:11px 0;border-bottom:1px solid #edf1ef}.expiry-record:last-child{border-bottom:0}.expiry-record strong{font-size:14px}.expiry-record .muted{margin:0}@media(max-width:600px){.expiry-record{grid-template-columns:1fr 1fr;gap:5px 10px}.expiry-record .expiry-status{grid-column:1/-1}.expiry-batch-row{grid-template-columns:1fr 1fr}.expiry-batch-row button{grid-column:1/-1}}
+.modal-card.edit-card{width:min(760px,100%);max-height:92vh;overflow:auto;padding:16px}
+/* Compact single-line vault and denser forms */
+#vaultList .record{align-items:center;padding:8px 0;gap:12px}
+#vaultList .record>div{display:flex;align-items:center;gap:10px;min-width:0;width:100%;flex-wrap:wrap}
+#vaultList .record strong{display:inline;font-size:14px;white-space:nowrap}
+#vaultList .record .muted{margin:0;white-space:nowrap}
+#vaultList .record .record-actions{margin:0 0 0 auto;flex-shrink:0}
+#vaultList .record .record-actions button{padding:5px 9px}
+.modal-card .grid{gap:8px}
+.modal-card .field{gap:3px}
+.modal-card input,.modal-card select{padding:8px 10px}
+.modal-card label{font-size:11px}
+.modal-card h2{font-size:20px}
+#cartModal .modal-card{width:min(660px,100%);padding:16px}
+#editModal .modal-card{width:min(760px,100%);padding:16px}
+#categoryList .manage-row,#sourceList .manage-row{padding:5px 0}
+#manage .panel{padding:12px;margin-bottom:10px}
+#manage .panel h2{font-size:15px;margin-bottom:7px}
+#manage .panel>.row input{padding:8px 10px}
+#manage .panel>.row button{padding:8px 12px}
+.record-filters .filter-active{background:#176b55;color:#fff;border-color:#176b55}
+.record .filter-chip{border:0;cursor:pointer;display:inline-block;font:inherit;font-size:11px;padding:4px 8px;margin-left:3px}.store-pill{background:#eaf0fb;color:#344f85}.product-pill{background:#e9f4e8;color:#28623a}.vault-filter-active{outline:2px solid var(--green);outline-offset:1px;background:var(--green)!important;color:#fff!important}
+#vaultList .vault-product-name{font-size:14px;font-weight:650;line-height:1.25;color:#17231f;white-space:nowrap}
+#vaultList .vault-filter-toggle{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:650;color:#52645c;margin:4px 0 8px}#vaultList .vault-filter-toggle input{width:16px;height:16px;margin:0;accent-color:var(--green)}
+@media(max-width:520px){#vaultList .record>div{gap:6px}#vaultList .record .record-actions{margin-left:0;width:100%}.modal-card{padding:13px}.modal-card .grid{gap:7px}.modal-card input,.modal-card select{padding:8px}#editModal .grid{grid-template-columns:1fr 1fr}}
+
+@media(max-width:520px){.manage-row{gap:7px}.manage-row .row{gap:5px}.manage-row button{font-size:11px;padding:6px 7px}}
+
+.expiry-choice-row{display:flex;flex-wrap:wrap;gap:8px 16px;padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:#fbfdfc}.expiry-choice-row label{display:flex;align-items:center;gap:6px;font-size:12px;cursor:pointer;white-space:nowrap}.expiry-choice-row input{width:15px;height:15px;margin:0;accent-color:var(--green)}
+.inventory-filters{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:8px 0 4px}.inventory-filters .filter-label{font-size:11px;font-weight:700;color:#64766e;margin-right:1px}.inventory-filters button{font-size:11px;padding:5px 9px}.expiry-record{grid-template-columns:minmax(240px,1.8fr) minmax(75px,.55fr) minmax(145px,1fr) auto;gap:12px;padding:8px 0}.expiry-record .expiry-actions button{font-size:11px;padding:5px 8px}.expiry-record .expiry-product-meta{display:flex;align-items:center;gap:7px;flex-wrap:wrap;min-width:0}.expiry-record .expiry-product-meta strong{font-size:13px;white-space:nowrap}.expiry-record .expiry-category,.expiry-record .expiry-brand{display:inline-flex;font-size:11px;color:#526d62;background:#eaf3ef;border-radius:14px;padding:3px 7px;white-space:nowrap}.expiry-record .expiry-brand{background:#f3f0e5;color:#66562a}.expiry-record .expiry-status strong{font-size:13px}.expiry-record .expiry-status .muted{font-size:11px}.expiry-record .expiry-actions{display:flex;gap:5px}.vault-filter-bar{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:5px 0 9px}.vault-filter-bar .filter-label{font-size:11px;font-weight:700;color:#64766e}.vault-filter-bar button{font-size:11px;padding:5px 9px}.cart-search-row{margin:7px 0}.cart-search-row input{width:100%;padding:9px 11px}.cart-filter-toggle{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:650;color:#52645c;margin:4px 0 8px}.cart-filter-toggle input{width:16px;height:16px;margin:0;accent-color:var(--green)}.cart-filter-bar{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:5px 0 9px}.cart-filter-bar .filter-label{font-size:11px;font-weight:700;color:#64766e}.cart-filter-bar button{font-size:11px;padding:5px 9px}@media(max-width:600px){.expiry-record{grid-template-columns:minmax(0,1fr) auto;gap:5px 8px}.expiry-record .expiry-product-meta{grid-column:1/-1}.expiry-record .expiry-status{grid-column:1}.expiry-record .expiry-actions{grid-column:2;grid-row:2;align-self:center}.expiry-choice-row{gap:7px 12px}}
+
+.month-picker{display:flex;flex-wrap:wrap;gap:7px;margin:8px 0 14px}.compare-year{max-width:180px;margin:5px 0 10px}.shop-choice-row{display:flex;flex-wrap:wrap;gap:8px 16px;padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:#fbfdfc}.shop-choice-row label{display:flex;align-items:center;gap:6px;font-size:12px;cursor:pointer;white-space:nowrap}.shop-choice-row input{width:15px;height:15px;margin:0;accent-color:var(--green)}.month-choice{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border:1px solid var(--line);border-radius:18px;background:#f7faf8;color:#38564a;font-size:12px;cursor:pointer}.month-choice input{width:14px;height:14px;margin:0;accent-color:var(--green)}.history-filter-group{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:8px 0}.history-filter-group>span:first-child{font-size:11px;font-weight:750;color:#52645c;min-width:58px}.history-chip{border:1px solid var(--line);border-radius:18px;padding:5px 9px;background:#eaf3ef;color:#245344;font-size:11px}.history-chip:nth-child(n+3){background:#f3f0e5;color:#66562a}.history-chip.selected{background:var(--green)!important;color:white!important;border-color:var(--green)}.clear-chip{background:white!important;color:#52645c!important}.lowest-price-row td{background:#e3f5e9!important;color:#145c35!important;font-weight:700}.lowest-price-row td:first-child{border-left:4px solid #239653}
+
+.vault-search-row{margin:14px 0 10px;max-width:620px}
+.vault-search-input{width:100%;box-sizing:border-box;padding:12px 16px;border:1px solid var(--border,#cbd8d2);border-radius:12px;font:inherit;background:var(--surface,#fff);color:inherit}
+.vault-search-input:focus{outline:3px solid rgba(59,130,246,.25);border-color:#8bb5ff}
+
+/* Compact single-line Shopping Cart rows, matching Grocery Vault */
+#cartList .cart-record{align-items:center;padding:8px 0;gap:12px}
+#cartList .cart-record .cart-main{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0;width:100%}
+#cartList .cart-record .cart-heading{display:flex;align-items:center;gap:10px;min-width:0;flex-wrap:wrap}
+#cartList .cart-record .cart-heading strong{display:inline;font-size:14px;white-space:nowrap}
+#cartList .cart-record .cart-heading .muted{margin:0;white-space:nowrap}
+#cartList .cart-record .record-actions{display:flex;align-items:center;gap:6px;margin:0 0 0 auto;flex-shrink:0}
+#cartList .cart-record .record-actions button{padding:5px 9px;font-size:12px}
+@media(max-width:520px){
+ #cartList .cart-record .cart-main{gap:8px}
+ #cartList .cart-record .cart-heading{gap:6px}
+ #cartList .cart-record .record-actions{gap:4px}
+ #cartList .cart-record .record-actions button{padding:5px 7px;font-size:11px}
+}
+</style>
+</head>
+<body><header><h1>🛒 My Grocery Tracker</h1><p>Track purchases · Compare prices · Track expiry dates</p></header>
+<div class="wrap"><nav class="tabs"><button class="active" data-tab="add">Grocery</button><button data-tab="records">All records</button><button data-tab="reports">Reports & compare</button><button data-tab="manage">Manage lists</button><button data-tab="backup">CSV / iCloud</button><button data-tab="inventory">Inventory</button></nav>
+<section id="add" class="tab">
+<div class="panel">
+  <div class="row" style="justify-content:space-between"><h2>Grocery Vault</h2><span class="pill" id="vaultCount">0 saved products</span></div>
+  <p class="note">Save reusable products here. Product name and category are required.</p>
+  <form id="vaultForm"><div class="grid">
+    <div class="field"><label for="vName">Product name *</label><input id="vName" required placeholder="e.g. Milk"></div>
+    <div class="field"><label for="vCategory">Category *</label><select id="vCategory" required></select></div>
+  </div><div class="row" style="margin-top:12px"><button class="primary" type="submit">Add to Grocery Vault</button></div></form>
+  <div id="vaultList" style="margin-top:12px"></div>
+</div>
+<div class="panel">
+  <div class="row" style="justify-content:space-between"><h2>Shopping cart</h2><span class="pill" id="cartCount">0 items</span></div>
+  <div id="cartList"></div>
+  <div class="row" style="margin-top:12px"><button class="secondary" id="clearCart">Clear cart</button></div>
+</div>
+<div class="panel"><h2>Current overview</h2><div class="stats" id="overview"></div></div>
+</section>
+<div id="cartModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="cartModalTitle">
+ <div class="modal-card"><div class="row" style="justify-content:space-between"><h2 id="cartModalTitle">Add to shopping cart</h2><button type="button" class="secondary" id="closeCartModal">Close</button></div>
+ <p id="modalProductName" class="note"></p><p class="note">Expiry dates are optional. Products with expiry dates are automatically listed in Expiry Tracker.</p><form id="cartModalForm" novalidate>
+  <div class="grid">
+   <div class="field"><label for="mQty">Quantity *</label><input id="mQty" type="number" min="0.01" step="any" value="1" required></div>
+   <div class="field"><label for="mUnit">Unit *</label><select id="mUnit"><option>pcs</option><option>kg</option><option>g</option><option>L</option><option>ml</option><option>pack</option><option>dozen</option></select></div>
+   <div class="field"><label for="mPrice">Unit price (₹) *</label><input id="mPrice" type="number" min="0" step="0.01" required placeholder="0.00"></div>
+   <div class="field"><label for="mPurchaseDate">Purchase date *</label><input id="mPurchaseDate" type="date" required></div>
+   <div class="field"><label for="mBrand">Brand (optional)</label><input id="mBrand" type="text" placeholder="e.g. Aavin"></div>
+   <div class="field full"><label>Shop name *</label><input id="mStore" type="hidden" required><div class="expiry-choice-row" id="shopChoiceRow" aria-label="Choose shop"></div></div>
+   <div class="field full"><label>Expiry tracking</label><div class="expiry-choice-row" id="expiryChoiceRow"><label><input type="checkbox" class="expiry-mode-check" value="none" checked> No expiry date</label><label><input type="checkbox" class="expiry-mode-check" value="same"> Same expiry date for all quantities</label><label><input type="checkbox" class="expiry-mode-check" value="different"> Different expiry date for each batch</label></div></div>
+   <div class="field full hidden" id="sameExpiryField"><label for="mExpiry">Expiry date (optional)</label><input id="mExpiry" type="date"></div>
+   <div class="field full hidden" id="batchExpiryField"><label>Expiry batches – quantities must add up to the cart quantity</label><div id="expiryBatchRows"></div><div class="row" style="margin-top:8px"><button type="button" class="secondary" id="addExpiryBatch">+ Add another batch</button><span class="note" id="batchQtyStatus"></span></div></div>
+  </div><div class="row" style="margin-top:14px"><button class="primary" id="mCartSubmit" type="submit">Add to cart</button><button class="secondary" type="button" id="cancelCartModal">Cancel</button></div>
+ </form></div>
+</div>
+<div id="vaultEditModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="vaultEditTitle">
+ <div class="modal-card"><div class="row" style="justify-content:space-between"><h2 id="vaultEditTitle">Edit Grocery Vault product</h2><button type="button" class="secondary" id="closeVaultEdit">Close</button></div>
+  <form id="vaultEditForm" style="margin-top:14px">
+   <input id="vaultEditIndex" type="hidden">
+   <div class="grid">
+    <div class="field"><label for="vaultEditName">Product name *</label><input id="vaultEditName" required></div>
+    <div class="field"><label for="vaultEditCategory">Category *</label><select id="vaultEditCategory" required></select></div>
+   </div>
+   <div class="row" style="margin-top:14px"><button class="primary" type="submit">Save changes</button><button class="secondary" type="button" id="cancelVaultEdit">Cancel</button></div>
+  </form>
+ </div>
+</div>
+<div id="editModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="editModalTitle">
+ <div class="modal-card edit-card">
+  <div class="row" style="justify-content:space-between"><h2 id="editModalTitle">Edit grocery purchase</h2><button type="button" class="secondary" id="closeEditModal">Close</button></div>
+  <form id="editModalForm" style="margin-top:14px">
+   <input id="eId" type="hidden">
+   <div class="grid">
+    <div class="field"><label for="eItem">Product name *</label><input id="eItem" required></div>
+    <div class="field"><label for="eCategory">Category *</label><select id="eCategory" required></select></div>
+    <div class="field"><label for="eQty">Quantity *</label><input id="eQty" type="number" min="0.01" step="any" required></div>
+    <div class="field"><label for="eUnit">Unit *</label><select id="eUnit"><option>pcs</option><option>kg</option><option>g</option><option>L</option><option>ml</option><option>pack</option><option>dozen</option></select></div>
+    <div class="field"><label for="eUnitPrice">Unit price (₹) *</label><input id="eUnitPrice" type="number" min="0" step="0.01" required></div>
+    <div class="field"><label for="eDate">Purchase date *</label><input id="eDate" type="date" required></div>
+    <div class="field"><label for="eStore">Purchase store *</label><select id="eStore" required></select></div>
+    <div class="field"><label for="eBrand">Brand</label><input id="eBrand" placeholder="Brand name"></div>
+    <div class="field full"><label for="eNotes">Notes</label><input id="eNotes" placeholder="Optional notes"></div>
+   </div>
+   <div class="row" style="margin-top:14px"><button class="primary" type="submit">Update record</button><button class="secondary" type="button" id="cancelEditModal">Cancel</button></div>
+  </form>
+ </div>
+</div>
+<section id="records" class="tab hidden"><div class="panel"><div class="row" style="justify-content:space-between"><h2>All purchases</h2><div class="record-filters" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+ <input id="search" placeholder="Search item, brand or store" aria-label="Search item, brand, category or store" style="max-width:260px">
+ <label class="date-filter">From <input id="dateFrom" type="date" aria-label="Filter purchases from date"></label>
+ <label class="date-filter">To <input id="dateTo" type="date" aria-label="Filter purchases to date"></label>
+ <button type="button" class="secondary" id="clearRecordFilters">Clear filters</button>
+ <button type="button" class="secondary danger" id="clearPurchaseHistoryBtn">Delete all purchase history</button>
+</div></div><div id="purchaseAmountSummary" class="purchase-amount-summary" aria-live="polite"></div><div id="recordList"></div></div></section>
+<section id="reports" class="tab hidden"><div class="panel"><h2>Compare selected months</h2><p class="note">Choose a year, then tick the months to compare. You can select months from different years by changing the year and keeping earlier selections.</p><div id="comparison"></div></div><div class="panel"><h2>Item price history</h2><p class="note">Click Product, Shop, Brand or Category filters to compare matching purchases. Filters work together.</p><div id="historyFilters"></div><div id="priceHistory"></div></div></section>
+<section id="manage" class="tab hidden"><div class="panel"><h2>Manage categories</h2><p class="note">Create, rename or delete categories used when saving purchases.</p><div class="row"><input id="newCategory" placeholder="New category" style="flex:1"><button class="primary" id="addCategory">Add</button></div><div id="categoryList" style="margin-top:10px"></div></div><div class="panel"><h2>Manage purchase sources</h2><p class="note">Add or customize stores and apps such as Amazon, Flipkart, Instamart or Local Shop.</p><div class="row"><input id="newSource" placeholder="New purchase source" style="flex:1"><button class="primary" id="addSource">Add</button></div><div id="sourceList" style="margin-top:10px"></div></div></section>
+<section id="backup" class="tab hidden"><div class="panel"><h2>Full app backup & iCloud Drive</h2><p class="note">Your app data autosaves in this browser on this device. Use Full app backup (JSON) to capture every tab, including purchases, Grocery Vault, shopping cart, customised categories and purchase stores, expiry batches, and cart budget. Save it to iCloud Drive. Purchases CSV is available separately for spreadsheet use.</p><div class="row"><button class="primary" id="exportBtn">Export full app backup (JSON)</button><button class="secondary" id="shareBtn">Share JSON backup</button><button class="secondary" id="exportCsvBtn">Export purchases CSV</button><button class="secondary" id="shareCsvBtn">Share purchases CSV</button></div><p class="note" style="margin-top:12px">For iCloud synchronization between iPhone and Mac, import the latest CSV on the other device. Browser storage itself does not automatically sync through iCloud.</p><hr style="border:0;border-top:1px solid var(--line);margin:15px 0"><h2>Restore / import backup</h2><p class="note">Restore the full JSON backup to bring back all tabs and customised data exactly, including Grocery Vault, categories, purchase stores, cart, expiry tracker, and budget. CSV import restores purchase records only.</p><input type="file" id="importFile" accept=".json,.csv,application/json,text/csv"><div class="row" style="margin-top:12px"><button class="secondary" id="clearBtn">Delete all records</button></div></div></section>
+</div>
+
+
+
+<div id="expiryEditModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="expiryEditTitle"><div class="modal-card"><div class="row" style="justify-content:space-between"><h2 id="expiryEditTitle">Edit expiry batch</h2><button type="button" class="secondary" id="closeExpiryEdit">Close</button></div><p id="expiryEditProduct" class="note"></p><form id="expiryEditForm"><div class="grid"><div class="field"><label for="expiryEditQty">Quantity</label><input id="expiryEditQty" type="number" min="0.01" step="any" required></div><div class="field"><label for="expiryEditUnit">Unit</label><select id="expiryEditUnit"><option>pcs</option><option>kg</option><option>g</option><option>L</option><option>ml</option><option>pack</option><option>dozen</option></select></div><div class="field full"><label for="expiryEditDate">Expiry date</label><input id="expiryEditDate" type="date" required></div></div><div class="row" style="margin-top:12px"><button class="primary" type="submit">Save changes</button><button class="secondary" type="button" id="cancelExpiryEdit">Cancel</button></div></form></div></div>
+<section id="inventory" class="tab hidden"><div class="panel"><h2>Expiry Tracker</h2><p class="note">Automatically lists purchased products that have expiry dates. Different expiry dates are tracked as separate batches.</p><div id="inventoryFilters" class="inventory-filters"></div><div id="inventoryList" style="margin-top:8px"></div></div></section>
+<div id="legacyCompatibility" hidden aria-hidden="true">
+ <form id="entryForm">
+  <input id="editId"><input id="item"><select id="category"></select><input id="qty" value="1"><input id="unit" value="pcs">
+  <input id="price" value="0"><input id="date"><select id="store"></select><input id="brand"><input id="notes">
+  <span id="formTitle"></span><button id="saveBtn" type="submit"></button><button id="cancelEdit" type="button"></button>
+ </form>
+ <datalist id="vaultProducts"></datalist>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const DB='my-grocery-tracker-v1',STORE='records';let db;
+const DEFAULT_CATEGORIES=['Groceries','Vegetables','Fruits','Dairy','Snacks','Household','Personal care','Other'];
+const DEFAULT_SOURCES=['Amazon','Flipkart','Instamart','Blinkit','Zepto','BigBasket','LocalShop','Supermarket','D-Mart','Reliance Smart','Other'];
+const getList=(key,defaults)=>{try{return JSON.parse(localStorage.getItem(key))||defaults.slice()}catch{return defaults.slice()}};let categories=getList('grocery-categories-v1',DEFAULT_CATEGORIES),sources=getList('grocery-sources-v1',DEFAULT_SOURCES);
+function saveLists(){localStorage.setItem('grocery-categories-v1',JSON.stringify(categories));localStorage.setItem('grocery-sources-v1',JSON.stringify(sources));renderLists()}
+function fillSelect(id,items,selected){$(id).innerHTML=items.map(v=>`<option value="${esc(v)}" ${v===selected?'selected':''}>${esc(v)}</option>`).join('')}
+function renderLists(){let c=$('category').value,st=$('store').value;fillSelect('category',categories,c);fillSelect('store',sources,st);$('categoryList').innerHTML=categories.map(v=>`<div class="manage-row"><strong>${esc(v)}</strong><div class="row"><button class="secondary" onclick="renameListItem('category','${esc(v)}')">Rename</button><button class="secondary danger" onclick="removeListItem('category','${esc(v)}')">Delete</button></div></div>`).join('');$('sourceList').innerHTML=sources.map(v=>`<div class="manage-row"><strong>${esc(v)}</strong><div class="row"><button class="secondary" onclick="renameListItem('source','${esc(v)}')">Rename</button><button class="secondary danger" onclick="removeListItem('source','${esc(v)}')">Delete</button></div></div>`).join('')}
+window.renameListItem=(type,old)=>{let list=type==='category'?categories:sources,next=prompt('Rename to:',old);if(next===null)return;next=next.trim();if(!next)return alert('Name cannot be empty.');if(list.some(v=>v.toLowerCase()===next.toLowerCase()&&v!==old))return alert('This name already exists.');list[list.indexOf(old)]=next;saveLists();refresh()};window.removeListItem=(type,name)=>{let list=type==='category'?categories:sources;if(list.length<2)return alert('Keep at least one option.');if(!confirm(`Delete "${name}" from the available options? Existing purchase records will keep their saved value.`))return;if(type==='category')categories=categories.filter(v=>v!==name);else sources=sources.filter(v=>v!==name);saveLists()};
+$('addCategory').onclick=()=>{let v=$('newCategory').value.trim();if(!v)return;if(categories.some(x=>x.toLowerCase()===v.toLowerCase()))return alert('Category already exists.');categories.push(v);$('newCategory').value='';saveLists()};$('addSource').onclick=()=>{let v=$('newSource').value.trim();if(!v)return;if(sources.some(x=>x.toLowerCase()===v.toLowerCase()))return alert('Purchase source already exists.');sources.push(v);$('newSource').value='';saveLists()};
+const today=new Date().toISOString().slice(0,10);$('date').value=today;
+function openDB(){return new Promise((res,rej)=>{let r=indexedDB.open(DB,1);r.onupgradeneeded=()=>r.result.createObjectStore(STORE,{keyPath:'id'});r.onsuccess=()=>{db=r.result;res()};r.onerror=()=>rej(r.error)})}
+function all(){return new Promise((res,rej)=>{let r=db.transaction(STORE).objectStore(STORE).getAll();r.onsuccess=()=>res(r.result.sort((a,b)=>b.date.localeCompare(a.date)));r.onerror=()=>rej(r.error)})}
+function put(x){return new Promise((res,rej)=>{let r=db.transaction(STORE,'readwrite').objectStore(STORE).put(x);r.onsuccess=()=>res();r.onerror=()=>rej(r.error)})}
+function del(id){return new Promise((res,rej)=>{let r=db.transaction(STORE,'readwrite').objectStore(STORE).delete(id);r.onsuccess=()=>res();r.onerror=()=>rej(r.error)})}
+const money=n=>'₹'+Number(n||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});const month=d=>d.slice(0,7);const label=m=>m?new Date(m+'-02').toLocaleDateString('en-IN',{month:'long',year:'numeric'}):'—';
+async function refresh(){let a=await all();renderOverview(a);renderRecords(a);renderReports(a)}
+function renderOverview(a){let total=a.reduce((s,x)=>s+ +x.price,0),m=a.filter(x=>month(x.date)===today.slice(0,7)).reduce((s,x)=>s+ +x.price,0);$('overview').innerHTML=`<div class="stat"><small>This month</small><strong>${money(m)}</strong></div><div class="stat"><small>All-time spend</small><strong>${money(total)}</strong></div><div class="stat"><small>Total records</small><strong>${a.length}</strong></div>`}
+let recordCategoryFilter='',recordBrandFilter='',recordStoreFilter='';
+window.setRecordFilter=async(kind,value)=>{if(kind==='category')recordCategoryFilter=recordCategoryFilter===value?'':value;else if(kind==='brand')recordBrandFilter=recordBrandFilter===value?'':value;else if(kind==='store')recordStoreFilter=recordStoreFilter===value?'':value;renderRecords(await all())};
+function renderRecords(a){
+ let q=$('search').value.trim().toLowerCase(),from=$('dateFrom').value,to=$('dateTo').value;
+ let f=a.filter(x=>{
+  let searchable=[x.item,x.brand,x.store,x.category].map(v=>String(v||'')).join(' ').toLowerCase();
+  let d=String(x.date||'');
+  return (!q||searchable.includes(q))&&(!from||d>=from)&&(!to||d<=to)&&(!recordCategoryFilter||x.category===recordCategoryFilter)&&(!recordBrandFilter||x.brand===recordBrandFilter)&&(!recordStoreFilter||x.store===recordStoreFilter);
+ });
+ const overallTotal=a.reduce((sum,x)=>sum+(Number(x.price)||0),0);
+ const filteredTotal=f.reduce((sum,x)=>sum+(Number(x.price)||0),0);
+ $('purchaseAmountSummary').innerHTML=`<div class="purchase-amount-card"><small>Overall Purchase Amount</small><strong>${money(overallTotal)}</strong><small>All completed purchase records</small></div><div class="purchase-amount-card filtered"><small>Filtered Purchase Amount</small><strong>${money(filteredTotal)}</strong><small>${f.length} matching purchase${f.length===1?'':'s'} · updates with current filters</small></div>`;
+ $('recordList').innerHTML=f.length?f.map(x=>`<div class="record"><div><strong>${esc(x.item)} <button type="button" class="pill filter-chip ${recordCategoryFilter===x.category?'filter-active':''}" onclick='setRecordFilter("category",${JSON.stringify(x.category||'')})'>${esc(x.category)}</button>${x.brand?` <button type="button" class="pill brand-pill filter-chip ${recordBrandFilter===x.brand?'filter-active':''}" onclick='setRecordFilter("brand",${JSON.stringify(x.brand)})'>${esc(x.brand)}</button>`:''}</strong><div class="muted">${x.qty} ${esc(x.unit)} · <button type="button" class="pill store-pill filter-chip ${recordStoreFilter===x.store?'filter-active':''}" onclick='setRecordFilter("store",${JSON.stringify(x.store||'')})'>${esc(x.store)}</button> · ${x.date}${x.notes?' · '+esc(x.notes):''}</div><div class="record-actions"><button class="secondary" onclick="editRecord('${x.id}')">Edit</button><button class="secondary danger" onclick="deleteRecord('${x.id}')">Delete</button></div></div><div class="amount">${money(x.price)}</div></div>`).join(''):'<div class="empty">No grocery records match these filters.</div>';
+}
+let selectedCompareMonths=null;
+let compareYear='';
+let historyYear='';
+let selectedHistoryMonths=null;
+let historyFilters={product:'',store:'',brand:'',category:''};
+function renderReports(a){
+ const sums={};
+ a.forEach(x=>{const m=month(x.date);if(!m)return;sums[m]=(sums[m]||0)+(Number(x.price)||0)});
+ compare(a);renderPriceHistory(a);
+}
+function compare(a){
+ let sums={};
+ a.forEach(x=>{let m=month(x.date);if(!m)return;if(!sums[m])sums[m]={total:0,count:0};sums[m].total+=Number(x.price)||0;sums[m].count++});
+ let months=Object.keys(sums).sort();
+ if(!months.length){selectedCompareMonths=[];$('comparison').innerHTML='<div class="empty">Add purchases to compare months.</div>';return}
+ const years=[...new Set(months.map(m=>m.slice(0,4)))].sort().reverse();
+ if(!compareYear||!years.includes(compareYear))compareYear=years[0];
+ if(selectedCompareMonths===null)selectedCompareMonths=months.slice(-2);
+ selectedCompareMonths=selectedCompareMonths.filter(m=>months.includes(m));
+ const yearMonths=months.filter(m=>m.startsWith(compareYear)).reverse();
+ const yearOptions=years.map(y=>`<option value="${esc(y)}" ${y===compareYear?'selected':''}>${esc(y)}</option>`).join('');
+ const chips=yearMonths.map(m=>`<label class="month-choice"><input type="checkbox" value="${esc(m)}" ${selectedCompareMonths.includes(m)?'checked':''} onchange="toggleCompareMonth(this)"><span>${label(m)}</span></label>`).join('');
+ const chosen=months.filter(m=>selectedCompareMonths.includes(m));
+ const controls=`<div class="field compare-year"><label for="compareYear">Year</label><select id="compareYear" onchange="changeCompareYear(this.value)">${yearOptions}</select></div><div class="month-picker">${chips||'<span class="note">No purchase months recorded for this year.</span>'}</div>`;
+ if(!chosen.length){$('comparison').innerHTML=controls+'<div class="empty">Select one or more months to compare.</div>';return}
+ const total=chosen.reduce((n,m)=>n+sums[m].total,0),count=chosen.reduce((n,m)=>n+sums[m].count,0);
+ const rows=chosen.map(m=>`<tr><td><strong>${label(m)}</strong></td><td>${money(sums[m].total)}</td><td>${sums[m].count}</td></tr>`).join('');
+ $('comparison').innerHTML=`${controls}<div class="stats"><div class="stat"><small>Selected months</small><strong>${chosen.length}</strong></div><div class="stat"><small>Spend in selected months</small><strong>${money(total)}</strong></div><div class="stat"><small>Purchases</small><strong>${count}</strong></div></div><h3 style="font-size:14px;margin:16px 0 6px">Monthly spending</h3><div class="tablewrap"><table><thead><tr><th>Month</th><th>Total spend</th><th>Purchases</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+window.changeCompareYear=function(y){compareYear=y;refresh()};
+window.toggleCompareMonth=function(el){let m=el.value;if(el.checked){if(!selectedCompareMonths.includes(m))selectedCompareMonths.push(m)}else selectedCompareMonths=selectedCompareMonths.filter(x=>x!==m);refresh()};
+window.setHistoryFilter=function(kind,value){historyFilters[kind]=historyFilters[kind]===value?'':value;refresh()};
+function renderPriceHistory(a){
+ const allMonths=[...new Set(a.map(x=>month(x.date)).filter(Boolean))].sort();
+ if(!allMonths.length){$('historyFilters').innerHTML='';$('priceHistory').innerHTML='<div class="empty">Add purchases to view price history.</div>';return}
+ const years=[...new Set(allMonths.map(m=>m.slice(0,4)))].sort().reverse();
+ if(!historyYear||!years.includes(historyYear))historyYear=years[0];
+ const yearMonths=allMonths.filter(m=>m.startsWith(historyYear)).reverse();
+ if(selectedHistoryMonths===null)selectedHistoryMonths=yearMonths.slice();
+ selectedHistoryMonths=selectedHistoryMonths.filter(m=>allMonths.includes(m));
+ const yearOptions=years.map(y=>`<option value="${esc(y)}" ${y===historyYear?'selected':''}>${esc(y)}</option>`).join('');
+ const monthChips=yearMonths.map(m=>`<label class="month-choice"><input type="checkbox" value="${esc(m)}" ${selectedHistoryMonths.includes(m)?'checked':''} onchange="toggleHistoryMonth(this)"><span>${label(m)}</span></label>`).join('');
+ const dateControls=`<div class="field compare-year"><label for="historyYear">Year</label><select id="historyYear" onchange="changeHistoryYear(this.value)">${yearOptions}</select></div><div class="month-picker">${monthChips||'<span class="note">No purchase months recorded for this year.</span>'}</div>`;
+ const fields=[['product','Product',x=>x.item],['store','Shop',x=>x.store],['brand','Brand',x=>x.brand],['category','Category',x=>x.category]];
+ const groups=fields.map(([key,title,get])=>{let vals=[...new Set(a.map(get).map(v=>String(v||'').trim()).filter(Boolean))].sort();let buttons=vals.map(v=>`<button type="button" class="history-chip ${historyFilters[key]===v?'selected':''}" onclick="setHistoryFilter('${key}',decodeURIComponent('${encodeURIComponent(v)}'))">${esc(v)}</button>`).join('');return `<div class="history-filter-group"><span>${title}</span><button type="button" class="history-chip clear-chip ${!historyFilters[key]?'selected':''}" onclick='setHistoryFilter("${key}","")'>All</button>${buttons||'<span class="note">No values</span>'}</div>`}).join('');
+ $('historyFilters').innerHTML=dateControls+groups;
+ let filtered=a.filter(x=>selectedHistoryMonths.includes(month(x.date))&&(!historyFilters.product||x.item===historyFilters.product)&&(!historyFilters.store||x.store===historyFilters.store)&&(!historyFilters.brand||x.brand===historyFilters.brand)&&(!historyFilters.category||x.category===historyFilters.category)).sort((x,y)=>String(x.date).localeCompare(String(y.date)));
+ if(!filtered.length){$('priceHistory').innerHTML='<div class="empty">No purchases match the selected year, months and filters.</div>';return}
+ const lowestByProduct={};
+ filtered.forEach(x=>{const key=String(x.item||'').trim().toLowerCase()+'|'+String(x.unit||'').trim().toLowerCase();const qty=Number(x.qty)||1;const comparable=(Number(x.price)||0)/qty;if(!Number.isFinite(comparable))return;if(lowestByProduct[key]===undefined||comparable<lowestByProduct[key])lowestByProduct[key]=comparable;});
+ $('priceHistory').innerHTML=`<div class="tablewrap"><table><thead><tr><th>Product</th><th>Category</th><th>Brand</th><th>Shop</th><th>Purchase date</th><th>Quantity</th><th>Total price</th></tr></thead><tbody>${filtered.map(x=>{const key=String(x.item||'').trim().toLowerCase()+'|'+String(x.unit||'').trim().toLowerCase();const comparable=(Number(x.price)||0)/(Number(x.qty)||1);const isLowest=lowestByProduct[key]!==undefined&&Math.abs(comparable-lowestByProduct[key])<0.000001;return `<tr class="${isLowest?'lowest-price-row':''}" title="${isLowest?'Lowest price for this product and unit':''}"><td><strong>${esc(x.item)}</strong></td><td>${esc(x.category||'—')}</td><td>${esc(x.brand||'—')}</td><td>${esc(x.store||'—')}</td><td>${esc(x.date||'—')}</td><td>${esc(x.qty)} ${esc(x.unit)}</td><td><strong>${money(x.price)}</strong></td></tr>`}).join('')}</tbody></table></div>`;
+}
+window.changeHistoryYear=function(y){historyYear=y;refresh()};
+window.toggleHistoryMonth=function(el){let m=el.value;if(el.checked){if(!selectedHistoryMonths.includes(m))selectedHistoryMonths.push(m)}else selectedHistoryMonths=selectedHistoryMonths.filter(x=>x!==m);refresh()};
+
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+$('entryForm').onsubmit=async e=>{e.preventDefault();let id=$('editId').value||crypto.randomUUID();let purchase={id,item:$('item').value.trim(),category:$('category').value,qty:+$('qty').value,unit:$('unit').value,price:(+$('qty').value)*(+$('price').value),date:$('date').value,store:$('store').value,brand:$('brand').value.trim(),notes:$('notes').value.trim()};await put(purchase);upsertVaultFromPurchase(purchase);let cartMatch=cart.find(c=>c.name.toLowerCase()===purchase.item.toLowerCase()&&!c.done);if(cartMatch){cartMatch.done=true;writeStore('mgt-cart-v1',cart);renderCart()}resetForm();await refresh()};function resetForm(){$('entryForm').reset();$('date').value=today;$('qty').value=1;$('editId').value='';$('formTitle').textContent='Add grocery purchase';$('saveBtn').textContent='Save record';$('cancelEdit').classList.add('hidden')}
+window.editRecord=async id=>{let x=(await all()).find(v=>v.id===id);if(!x)return;if(x.category&&!categories.includes(x.category))categories.push(x.category);if(x.store&&!sources.includes(x.store))sources.push(x.store);renderLists();fillSelect('eCategory',categories,x.category);fillSelect('eStore',sources,x.store);$('eId').value=x.id;$('eItem').value=x.item||'';$('eQty').value=x.qty||1;$('eUnit').value=x.unit||'pcs';$('eUnitPrice').value=(Number(x.price)||0)/(Number(x.qty)||1);$('eDate').value=x.date||today;$('eBrand').value=x.brand||'';$('eNotes').value=x.notes||'';$('editModal').classList.remove('hidden');$('eItem').focus()};window.deleteRecord=async id=>{await del(id);inventory=inventory.filter(x=>x.sourcePurchaseId!==id);writeStore('mgt-inventory-v1',inventory);renderInventory();await refresh()};$('cancelEdit').onclick=resetForm;
+function closeEditModal(){$('editModal').classList.add('hidden')}
+$('closeEditModal').onclick=closeEditModal;$('cancelEditModal').onclick=closeEditModal;
+$('editModal').addEventListener('click',e=>{if(e.target===$('editModal'))closeEditModal()});
+$('editModalForm').addEventListener('submit',async e=>{e.preventDefault();const id=$('eId').value,qty=Number($('eQty').value),unitPrice=Number($('eUnitPrice').value);if(!id||!Number.isFinite(qty)||qty<=0||!Number.isFinite(unitPrice)||unitPrice<0)return;const previous=(await all()).find(x=>x.id===id)||{};const updated={id,item:$('eItem').value.trim(),category:$('eCategory').value,qty,unit:$('eUnit').value,price:qty*unitPrice,date:$('eDate').value,store:$('eStore').value,brand:$('eBrand').value.trim(),notes:$('eNotes').value.trim(),expiryBatches:previous.expiryBatches||[]};if(!updated.item||!updated.date)return;await put(updated);inventory=inventory.map(x=>x.sourcePurchaseId===id?{...x,name:updated.item,category:updated.category,brand:updated.brand}:x);writeStore('mgt-inventory-v1',inventory);upsertVaultFromPurchase(updated);closeEditModal();renderInventory();await refresh()});
+
+function csv(a){let cols=['id','item','category','brand','qty','unit','price','date','store','notes'];return [cols,...a.map(x=>cols.map(k=>x[k]??''))].map(row=>row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\r\n')}
+function downloadBlob(blob,name){let url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+async function exportCSV(share=false){let a=await all(),blob=new Blob(['\ufeff'+csv(a)],{type:'text/csv;charset=utf-8'}),file=new File([blob],'my_grocery_records.csv',{type:'text/csv'});if(share&&navigator.share&&navigator.canShare?.({files:[file]})){await navigator.share({files:[file],title:'My Grocery Tracker purchases CSV'});return}downloadBlob(blob,'my_grocery_records.csv')}
+async function fullBackupObject(){return {app:'My Grocery Tracker',backupVersion:3,exportedAt:new Date().toISOString(),records:await all(),categories,sources,vault,cart,inventory}}
+async function exportFullBackup(share=false){const data=await fullBackupObject(),json=JSON.stringify(data,null,2),blob=new Blob([json],{type:'application/json'}),file=new File([blob],'my_grocery_tracker_full_backup.json',{type:'application/json'});if(share&&navigator.share){await navigator.share({text:json,title:'My Grocery Tracker full backup'});return}downloadBlob(blob,'my_grocery_tracker_full_backup.json')}
+$('exportBtn').onclick=()=>exportFullBackup();$('shareBtn').onclick=()=>exportFullBackup(true);$('exportCsvBtn').onclick=()=>exportCSV();$('shareCsvBtn').onclick=()=>exportCSV(true);
+function parseCSV(t){let rows=[],row=[],v='',q=false;for(let i=0;i<t.length;i++){let c=t[i];if(q){if(c==='"'&&t[i+1]==='"'){v+='"';i++}else if(c==='"')q=false;else v+=c}else if(c==='"')q=true;else if(c===','){row.push(v);v=''}else if(c==='\n'){row.push(v);rows.push(row);row=[];v=''}else if(c!=='\r')v+=c}if(v||row.length){row.push(v);rows.push(row)}if(!rows.length)return [];let heads=rows.shift().map(x=>x.trim());return rows.filter(r=>r.length>1).map(r=>Object.fromEntries(heads.map((h,i)=>[h,r[i]??''])))}
+async function importFullBackup(data){if(data.app!=='My Grocery Tracker'||!Array.isArray(data.records))throw new Error('This JSON file is not a valid My Grocery Tracker backup.');const tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).clear();await new Promise((resolve,reject)=>{tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error)});for(const x of data.records){if(x&&x.id&&x.item&&x.date)await put(x)}if(Array.isArray(data.categories))categories=data.categories;if(Array.isArray(data.sources))sources=data.sources;if(Array.isArray(data.vault))vault=data.vault;if(Array.isArray(data.cart))cart=data.cart.map(x=>({...x,id:x.id||crypto.randomUUID()}));if(Array.isArray(data.inventory))inventory=data.inventory.map(x=>({...x,brand:x.brand||'',category:x.category||''}));localStorage.setItem('grocery-categories-v1',JSON.stringify(categories));localStorage.setItem('grocery-sources-v1',JSON.stringify(sources));writeStore('mgt-vault-v1',vault);writeStore('mgt-cart-v1',cart);writeStore('mgt-inventory-v1',inventory);renderLists();renderVault();renderCart();renderInventory();await refresh()}
+$('importFile').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{if(f.name.toLowerCase().endsWith('.json')){let data=JSON.parse(await f.text());await importFullBackup(data);alert(`Full backup restored successfully. ${data.records.length} purchase records, ${vault.length} Grocery Vault products, ${categories.length} categories, ${sources.length} purchase stores, and ${inventory.length} inventory items restored.`)}else{let rows=parseCSV(await f.text()),count=0;for(let x of rows){if(!x.item||!x.date)continue;x.id=x.id||crypto.randomUUID();x.qty=+x.qty||1;x.price=+x.price||0;await put(x);count++}await refresh();alert(`Imported ${count} purchase records from CSV. For complete restoration of customised lists and inventory, import a JSON full backup.`)}}catch(err){alert('Import failed: '+(err.message||'Invalid backup file.'))}e.target.value=''};
+async function clearAllPurchaseHistory(){if(!confirm('Permanently delete all purchase history on this device? This cannot be undone. Export a full backup first.'))return;let tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).clear();tx.oncomplete=refresh;tx.onerror=()=>alert('Could not delete purchase history. Please try again.')}
+$('clearPurchaseHistoryBtn').onclick=clearAllPurchaseHistory;$('clearBtn').onclick=clearAllPurchaseHistory;
+$('search').oninput=async()=>renderRecords(await all());
+$('dateFrom').onchange=async()=>renderRecords(await all());
+$('dateTo').onchange=async()=>renderRecords(await all());
+$('clearRecordFilters').onclick=async()=>{$('search').value='';$('dateFrom').value='';$('dateTo').value='';recordCategoryFilter='';recordBrandFilter='';recordStoreFilter='';renderRecords(await all())};
+
+// Reliable tab switching with delegated click handling (works on touch and desktop).
+const tabNav=document.querySelector('.tabs');
+window.showTab=function showTab(tabId){
+  const target=document.getElementById(tabId);
+  if(!target || !target.classList.contains('tab')) return;
+  document.querySelectorAll('.tabs [data-tab]').forEach(btn=>{
+    const active=btn.dataset.tab===tabId;
+    btn.classList.toggle('active',active);
+    btn.setAttribute('aria-selected',active?'true':'false');
+  });
+  document.querySelectorAll('section.tab').forEach(panel=>panel.classList.toggle('hidden',panel.id!==tabId));
+  try { if(tabId==='reports') refresh();if(tabId==='add'){renderVault();renderCart();}if(tabId==='inventory')renderInventory(); }
+  catch(err){console.error('Tab rendering error:',err);}
+};
+document.querySelectorAll('.tabs button[data-tab]').forEach(btn=>{
+  btn.type='button';btn.setAttribute('role','tab');btn.setAttribute('aria-selected',btn.classList.contains('active')?'true':'false');
+  btn.addEventListener('click',event=>{event.preventDefault();showTab(btn.dataset.tab);});
+});
+
+// PocketSave-style modules. These additions use separate localStorage keys and do not alter existing purchase records.
+const readStore=(k)=>{try{return JSON.parse(localStorage.getItem(k)||'[]')}catch{return []}};
+const writeStore=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
+let vault=readStore('mgt-vault-v1'), cart=readStore('mgt-cart-v1'), inventory=readStore('mgt-inventory-v1');
+cart=cart.map(x=>({...x,id:x.id||crypto.randomUUID()}));writeStore('mgt-cart-v1',cart);
+inventory=inventory.map(x=>({...x,brand:x.brand||'',category:x.category||''}));writeStore('mgt-inventory-v1',inventory);
+const vMoney=n=>'₹'+(Number(n)||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+/* Migrate the earlier vault format: quantity and price now belong to cart entries. */
+vault=vault.map(x=>({name:x.name||'',category:x.category||'',brand:x.brand||''}));
+writeStore('mgt-vault-v1',vault);
+function populateVaultCategories(){const sel=$('vCategory');if(!sel)return;sel.innerHTML=$('category').innerHTML;}
+function refreshVaultSuggestions(){
+  $('vaultProducts').innerHTML=vault.map(x=>`<option value="${esc(x.name)}">${esc(x.category)}</option>`).join('');
+}
+function upsertVaultFromPurchase(x){
+  if(!x.item||!x.category)return;
+  const key=x.item.trim().toLowerCase();
+  const found=vault.find(v=>v.name.trim().toLowerCase()===key);
+  if(found){found.category=x.category;}
+  else vault.push({name:x.item.trim(),category:x.category});
+  writeStore('mgt-vault-v1',vault);renderVault();
+}
+window.renderVaultProductDirectAdd=function(i){
+ const p=vault[Number(i)];if(!p)return;
+ const store=(p.store&&sources.includes(p.store))?p.store:(sources[0]||'Other');
+ const existingIndex=cart.findIndex(c=>String(c.name||'').trim().toLowerCase()===String(p.name||'').trim().toLowerCase());
+ const entry={
+  id:existingIndex>=0?cart[existingIndex].id:crypto.randomUUID(),
+  name:p.name,category:p.category,brand:p.brand||'',
+  store,qty:1,unit:'pcs',price:0,
+  expiry:'',expiryBatches:[],
+  purchaseDate:today,done:false
+ };
+ if(existingIndex>=0)cart[existingIndex]=entry;else cart.push(entry);
+ writeStore('mgt-cart-v1',cart);
+ renderCart();
+ const cartSection=$('cartList');
+ if(cartSection)cartSection.scrollIntoView({behavior:'smooth',block:'nearest'});
+};
+function renderVault(){
+  refreshVaultSuggestions();
+  $('vaultCount').textContent=`${vault.length} saved product${vault.length===1?'':'s'}`;
+  $('vaultList').innerHTML=vault.length?vault.map((x,i)=>`<div class="record"><div><strong>${esc(x.name)}</strong><div class="muted">${esc(x.category)}${x.brand?' · '+esc(x.brand):''}</div><div class="record-actions"><button class="secondary" onclick="useVaultProduct(${i})">Use product</button><button class="secondary danger" onclick="deleteVault(${i})">Delete</button></div></div></div>`).join(''):'<div class="empty">Your Grocery Vault is empty.</div>';
+}
+let selectedVaultIndex=null, selectedCartIndex=null, cartModalMode="cart";
+function renderShopChoices(selected=''){
+ // Keep cart entry usable even if the saved purchase-source list was emptied.
+ if(!Array.isArray(sources)||sources.length===0){sources=DEFAULT_SOURCES.slice();localStorage.setItem('grocery-sources-v1',JSON.stringify(sources));}
+ const chosen=sources.includes(selected)?selected:sources[0];
+ $('mStore').value=chosen;
+ $('shopChoiceRow').innerHTML=sources.map(name=>`<label><input type="checkbox" class="shop-choice-check" value="${esc(name)}" ${name===chosen?'checked':''}> ${esc(name)}</label>`).join('');
+ $('shopChoiceRow').querySelectorAll('.shop-choice-check').forEach(ch=>ch.addEventListener('change',()=>{
+  if(ch.checked){$('shopChoiceRow').querySelectorAll('.shop-choice-check').forEach(other=>{if(other!==ch)other.checked=false});$('mStore').value=ch.value;}
+  else {ch.checked=true;}
+ }));
+}
+window.openCartModal=function(i){
+ cartModalMode='cart';selectedCartIndex=null;selectedVaultIndex=Number(i);const p=vault[selectedVaultIndex];if(!p){selectedVaultIndex=null;alert('This Grocery Vault product could not be found. Please refresh the page and try again.');return;}
+ $('cartModalTitle').textContent='Add to shopping cart';$('mCartSubmit').textContent='Add to cart';$('modalProductName').textContent=p.name+' · '+p.category;
+ renderShopChoices((p.store&&sources.includes(p.store))?p.store:(sources[0]||''));
+ $('mQty').value=1;$('mUnit').value='pcs';$('mPrice').value='';$('mBrand').value=p.brand||'';$('mExpiry').value='';document.querySelectorAll('.expiry-mode-check').forEach(ch=>ch.checked=ch.value==='none');$('expiryBatchRows').innerHTML='';
+ const now=new Date();$('mPurchaseDate').value=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
+ updateExpiryMode();$('cartModal').classList.remove('hidden');$('mQty').focus();
+}
+window.openPurchaseModal=function(i){
+ const x=cart[Number(i)];if(!x)return;
+ cartModalMode='purchase';selectedCartIndex=Number(i);selectedVaultIndex=null;
+ $('cartModalTitle').textContent='Complete purchase';$('mCartSubmit').textContent='Make purchased';
+ $('modalProductName').textContent=x.name+' · '+(x.category||'');
+ $('mQty').value=x.qty??1;$('mUnit').value=x.unit||'pcs';$('mPrice').value=x.price??0;
+ $('mBrand').value=x.brand||'';$('mPurchaseDate').value=x.purchaseDate||today;
+ renderShopChoices(x.store||'');
+ $('mExpiry').value='';$('expiryBatchRows').innerHTML='';
+ document.querySelectorAll('.expiry-mode-check').forEach(ch=>ch.checked=ch.value==='none');
+ const batches=Array.isArray(x.expiryBatches)?x.expiryBatches:[];
+ if(batches.length>1){
+  document.querySelectorAll('.expiry-mode-check').forEach(ch=>ch.checked=ch.value==='different');
+  batches.forEach(b=>addExpiryBatchRow(b.qty));
+  [...document.querySelectorAll('#expiryBatchRows .batch-date')].forEach((el,j)=>el.value=batches[j]?.expiry||'');
+ }else if(batches.length===1||x.expiry){
+  document.querySelectorAll('.expiry-mode-check').forEach(ch=>ch.checked=ch.value==='same');
+  $('mExpiry').value=batches[0]?.expiry||x.expiry||'';
+ }
+ updateExpiryMode();$('cartModal').classList.remove('hidden');$('mQty').focus();
+};
+function closeCartModal(){$('cartModal').classList.add('hidden');selectedVaultIndex=null;selectedCartIndex=null;cartModalMode='cart';}
+$('closeCartModal').onclick=closeCartModal;$('cancelCartModal').onclick=closeCartModal;
+$('cartModal').addEventListener('click',e=>{if(e.target===$('cartModal'))closeCartModal()});
+function addExpiryBatchRow(qty=''){
+ const row=document.createElement('div');row.className='expiry-batch-row';
+ row.innerHTML='<div class="field"><label>Batch quantity</label><input class="batch-qty" type="number" min="0.01" step="any" placeholder="e.g. 1"></div><div class="field"><label>Expiry date</label><input class="batch-date" type="date"></div><button type="button" class="secondary danger remove-batch">Remove</button>';
+ row.querySelector('.batch-qty').value=qty;
+ row.querySelector('.batch-qty').addEventListener('input',updateBatchQtyStatus);row.querySelector('.batch-date').addEventListener('change',updateBatchQtyStatus);
+ row.querySelector('.remove-batch').addEventListener('click',()=>{row.remove();updateBatchQtyStatus()});
+ $('expiryBatchRows').appendChild(row);updateBatchQtyStatus();
+}
+function updateBatchQtyStatus(){
+ const total=Number($('mQty').value)||0,parts=[...document.querySelectorAll('#expiryBatchRows .batch-qty')].map(x=>Number(x.value)||0),sum=parts.reduce((a,b)=>a+b,0),allDates=[...document.querySelectorAll('#expiryBatchRows .batch-date')].every(x=>x.value);
+ $('batchQtyStatus').textContent=`Batch total: ${sum} / ${total}${Math.abs(sum-total)<0.000001&&allDates?' · Ready':' · Match quantity and enter every expiry date'}`;
+ $('batchQtyStatus').className='note '+(Math.abs(sum-total)<0.000001&&allDates?'good':'bad');
+}
+function currentExpiryMode(){return document.querySelector('.expiry-mode-check:checked')?.value||'none'}
+function updateExpiryMode(){
+ const mode=currentExpiryMode();$('sameExpiryField').classList.toggle('hidden',mode!=='same');$('batchExpiryField').classList.toggle('hidden',mode!=='different');
+ if(mode==='different'&&!$('expiryBatchRows').children.length)addExpiryBatchRow(Number($('mQty').value)||1);
+}
+document.querySelectorAll('.expiry-mode-check').forEach(ch=>ch.addEventListener('change',()=>{if(ch.checked)document.querySelectorAll('.expiry-mode-check').forEach(other=>{if(other!==ch)other.checked=false});else if(!document.querySelector('.expiry-mode-check:checked'))document.querySelector('.expiry-mode-check[value="none"]').checked=true;updateExpiryMode()}));
+$('mQty').addEventListener('input',()=>{if(currentExpiryMode()==='different'&&$('expiryBatchRows').children.length===1){$('expiryBatchRows').querySelector('.batch-qty').value=$('mQty').value}updateBatchQtyStatus()});
+$('addExpiryBatch').addEventListener('click',()=>addExpiryBatchRow(''));
+$('cartModalForm').addEventListener('submit',async e=>{
+ e.preventDefault();
+ const p=cartModalMode==='purchase'?(cart[selectedCartIndex]||null):(selectedVaultIndex===null?null:vault[selectedVaultIndex]),qty=Number($('mQty').value),price=Number($('mPrice').value),unit=$('mUnit').value,purchaseDate=$('mPurchaseDate').value,store=$('mStore').value,mode=currentExpiryMode();
+ if(!p){alert('Please close this window and select a product again.');return;}
+ if(!Number.isFinite(qty)||qty<=0){alert('Please enter a quantity greater than zero.');$('mQty').focus();return;}
+ if($('mPrice').value===''||!Number.isFinite(price)||price<0){alert('Please enter a valid unit price (zero is allowed).');$('mPrice').focus();return;}
+ if(!purchaseDate){alert('Please select a purchase date.');$('mPurchaseDate').focus();return;}
+ if(!store){store=sources[0]||'Other';$('mStore').value=store;}
+ let expiryBatches=[];
+ if(mode==='same'&&$('mExpiry').value)expiryBatches=[{qty,unit,expiry:$('mExpiry').value}];
+ if(mode==='different'){
+  expiryBatches=[...document.querySelectorAll('#expiryBatchRows .expiry-batch-row')].map(row=>({qty:Number(row.querySelector('.batch-qty').value),unit,expiry:row.querySelector('.batch-date').value}));
+  const batchTotal=expiryBatches.reduce((sum,b)=>sum+(Number(b.qty)||0),0);
+  if(!expiryBatches.length||expiryBatches.some(b=>!Number.isFinite(b.qty)||b.qty<=0||!b.expiry)||Math.abs(batchTotal-qty)>0.000001){alert('Please enter a valid quantity and expiry date for every batch. Batch quantities must equal the total cart quantity.');return;}
+ }
+ if(cartModalMode==='purchase'){
+  const cartEntry=cart[selectedCartIndex];if(!cartEntry){alert('This cart item is no longer available. Please reopen the cart.');return;}
+  const purchase={id:crypto.randomUUID(),item:cartEntry.name,category:cartEntry.category,qty,unit,price:qty*price,date:purchaseDate,store,brand:$('mBrand').value.trim(),notes:'',expiryBatches};
+  await put(purchase);
+  inventory=inventory.filter(b=>b.sourceCartId!==cartEntry.id);
+  expiryBatches.forEach((b,index)=>inventory.push({id:crypto.randomUUID(),sourceCartId:cartEntry.id,sourcePurchaseId:purchase.id,batchIndex:index,name:cartEntry.name,category:cartEntry.category,brand:$('mBrand').value.trim(),qty:b.qty,unit:b.unit,expiry:b.expiry,purchaseDate}));
+  cart.splice(selectedCartIndex,1);writeStore('mgt-inventory-v1',inventory);writeStore('mgt-cart-v1',cart);
+  closeCartModal();await refresh();renderCart();renderInventory();renderVault();
+ }else{
+  const cartId=crypto.randomUUID();const oldIndex=cart.findIndex(c=>c.name.toLowerCase()===p.name.toLowerCase());
+  const entry={id:cartId,name:p.name,category:p.category,brand:$('mBrand').value.trim(),store,qty,unit,price,expiry:expiryBatches.length===1?expiryBatches[0].expiry:'',expiryBatches,purchaseDate,done:false};
+  if(oldIndex>=0){const old=cart[oldIndex];inventory=inventory.filter(x=>x.sourceCartId!==old.id);cart[oldIndex]=entry;}else cart.push(entry);
+  expiryBatches.forEach((b,index)=>inventory.push({id:crypto.randomUUID(),sourceCartId:cartId,batchIndex:index,name:p.name,category:p.category,brand:$('mBrand').value.trim(),qty:b.qty,unit:b.unit,expiry:b.expiry,purchaseDate}));
+  writeStore('mgt-inventory-v1',inventory);writeStore('mgt-cart-v1',cart);closeCartModal();renderCart();renderInventory();
+ }
+});
+$('vaultForm').addEventListener('submit',e=>{
+ e.preventDefault();const name=$('vName').value.trim(),category=$('vCategory').value;
+ if(!name||!category)return;
+ const found=vault.find(x=>x.name.trim().toLowerCase()===name.toLowerCase());
+ if(found){found.category=category;}else vault.push({name,category});
+ writeStore('mgt-vault-v1',vault);e.target.reset();renderVault();
+});
+window.editVault=i=>{
+ const p=vault[i];if(!p)return;
+ $('vaultEditIndex').value=i;$('vaultEditName').value=p.name;$('vaultEditCategory').innerHTML=$('vCategory').innerHTML;$('vaultEditCategory').value=p.category;
+ $('vaultEditModal').classList.remove('hidden');$('vaultEditName').focus();
+};
+function closeVaultEdit(){$('vaultEditModal').classList.add('hidden')}
+$('closeVaultEdit').onclick=closeVaultEdit;$('cancelVaultEdit').onclick=closeVaultEdit;
+$('vaultEditModal').addEventListener('click',e=>{if(e.target===$('vaultEditModal'))closeVaultEdit()});
+$('vaultEditForm').addEventListener('submit',e=>{
+ e.preventDefault();const i=Number($('vaultEditIndex').value),name=$('vaultEditName').value.trim(),category=$('vaultEditCategory').value;
+ if(!name||!category||!vault[i])return;
+ const duplicate=vault.findIndex((p,index)=>index!==i&&p.name.trim().toLowerCase()===name.toLowerCase());
+ if(duplicate>=0){alert('A product with this name already exists in Grocery Vault.');return;}
+ vault[i]={...vault[i],name,category};writeStore('mgt-vault-v1',vault);closeVaultEdit();renderVault();
+});
+window.deleteVault=i=>{if(confirm('Remove this product from Grocery Vault?')){vault.splice(i,1);writeStore('mgt-vault-v1',vault);renderVault();}};
+let vaultNameFilter='',vaultCategoryFilter='',vaultSearchQuery='';
+let vaultProductFilterEnabled=localStorage.getItem('mgt-vault-product-filter-enabled-v1')==='true';
+window.toggleVaultProductFilter=enabled=>{vaultProductFilterEnabled=!!enabled;localStorage.setItem('mgt-vault-product-filter-enabled-v1',String(vaultProductFilterEnabled));if(!vaultProductFilterEnabled)vaultNameFilter='';renderVault()};
+window.setVaultFilter=(kind,value)=>{
+ if(kind==='name')vaultNameFilter=vaultNameFilter===value?'':value;
+ else if(kind==='category')vaultCategoryFilter=vaultCategoryFilter===value?'':value;
+ else if(kind==='brand')vaultBrandFilter=vaultBrandFilter===value?'':value;
+ renderVault();
+};
+window.setVaultSearch=value=>{vaultSearchQuery=String(value||'');renderVault()};
+window.clearVaultFilters=()=>{vaultNameFilter='';vaultCategoryFilter='';vaultSearchQuery='';renderVault()};
+function renderVault(){
+ const searchHadFocus=document.activeElement?.id==='vaultSearchInput';
+ const searchCaret=searchHadFocus?document.activeElement.selectionStart:null;
+ populateVaultCategories();
+ $('vaultCount').textContent=`${vault.length} saved product${vault.length===1?'':'s'}`;
+ const searchNeedle=vaultSearchQuery.trim().toLocaleLowerCase();
+ const filtered=vault.map((x,i)=>({x,i})).filter(({x})=>
+  (!vaultNameFilter||x.name===vaultNameFilter)&&
+  (!vaultCategoryFilter||x.category===vaultCategoryFilter)&&
+  (!searchNeedle||String(x.name||'').toLocaleLowerCase().includes(searchNeedle)||String(x.category||'').toLocaleLowerCase().includes(searchNeedle))
+ );
+ const vaultCategories=[...new Set(vault.map(x=>x.category).filter(Boolean))].sort();
+ const vaultBrands=[...new Set(vault.map(x=>x.brand).filter(Boolean))].sort();
+ const vaultFilterButtons=(label,kind,values,selected,cls='')=>values.length?'<span class="filter-label">'+label+'</span>'+values.map(v=>'<button type="button" class="pill filter-chip '+cls+' '+(selected===v?'vault-filter-active':'')+'" onclick=\'setVaultFilter("'+kind+'",'+JSON.stringify(v)+')\'>'+esc(v)+'</button>').join(''):'';
+ const filterBar='<div class="vault-search-row"><input id="vaultSearchInput" type="search" class="vault-search-input" placeholder="Search product or category..." value="'+esc(vaultSearchQuery)+'" oninput="setVaultSearch(this.value)" aria-label="Search Grocery Vault by product or category"></div><label class="vault-filter-toggle"><input type="checkbox" '+(vaultProductFilterEnabled?'checked':'')+' onchange="toggleVaultProductFilter(this.checked)"><span>Enable Product Filter</span></label><div class="vault-filter-bar">'+vaultFilterButtons('Category','category',vaultCategories,vaultCategoryFilter)+((vaultNameFilter||vaultCategoryFilter||vaultSearchQuery)?'<button class="secondary" type="button" onclick="clearVaultFilters()">Clear filters</button>':'')+'</div>';
+ const rows=filtered.map(({x,i})=>{
+  const nameButton=vaultProductFilterEnabled?'<button type="button" class="pill product-pill filter-chip vault-product-name '+(vaultNameFilter===x.name?'vault-filter-active':'')+'" onclick=\'setVaultFilter("name",'+JSON.stringify(x.name)+')\'>'+esc(x.name)+'</button>':'<span class="vault-product-name">'+esc(x.name)+'</span>';
+  const categoryButton='<button type="button" class="pill filter-chip '+(vaultCategoryFilter===x.category?'vault-filter-active':'')+'" onclick=\'setVaultFilter("category",'+JSON.stringify(x.category||'')+')\'>'+esc(x.category)+'</button>';
+  const brandButton=x.brand?'<button type="button" class="pill brand-pill filter-chip '+(vaultBrandFilter===x.brand?'vault-filter-active':'')+'" onclick=\'setVaultFilter("brand",'+JSON.stringify(x.brand)+')\'>'+esc(x.brand)+'</button>':'';
+  return '<div class="record"><div>'+nameButton+categoryButton+'<div class="record-actions"><button class="secondary" onclick="editVault('+i+')">Edit</button><button class="primary" onclick="renderVaultProductDirectAdd('+i+')">Add to Cart</button><button class="secondary danger" onclick="deleteVault('+i+')">Remove</button></div></div></div>';
+ }).join('');
+ $('vaultList').innerHTML=filterBar+(rows||'<div class="empty">'+(vault.length?'No saved products match these filters.':'No saved products yet. Add a product above.')+'</div>');
+ if(searchHadFocus){const search=$('vaultSearchInput');if(search){search.focus();if(searchCaret!==null)search.setSelectionRange(searchCaret,searchCaret);}}
+}
+window.removeCart=i=>{const removed=cart[i];if(removed)inventory=inventory.filter(x=>x.sourceCartId!==removed.id);cart.splice(i,1);writeStore('mgt-cart-v1',cart);writeStore('mgt-inventory-v1',inventory);renderCart();renderInventory();};
+window.makePurchased=i=>{openPurchaseModal(i);};
+let cartNameFilter='',cartCategoryFilter='',cartSearchQuery='';
+let cartProductFilterEnabled=localStorage.getItem('mgt-cart-product-filter-enabled-v1')==='true';
+window.toggleCartProductFilter=enabled=>{cartProductFilterEnabled=!!enabled;localStorage.setItem('mgt-cart-product-filter-enabled-v1',String(cartProductFilterEnabled));if(!cartProductFilterEnabled)cartNameFilter='';renderCart()};
+window.setCartFilter=(kind,value)=>{if(kind==='name')cartNameFilter=cartNameFilter===value?'':value;else if(kind==='category')cartCategoryFilter=cartCategoryFilter===value?'':value;renderCart()};
+window.setCartSearch=value=>{cartSearchQuery=String(value||'');renderCart()};
+window.clearCartFilters=()=>{cartNameFilter='';cartCategoryFilter='';cartSearchQuery='';renderCart()};
+function renderCart(){
+ const searchHadFocus=document.activeElement?.id==='cartSearchInput';
+ const searchCaret=searchHadFocus?document.activeElement.selectionStart:null;
+ $('cartCount').textContent=`${cart.length} item${cart.length===1?'':'s'}`;
+ const needle=cartSearchQuery.trim().toLocaleLowerCase();
+ const filtered=cart.map((x,i)=>({x,i})).filter(({x})=>(!cartNameFilter||x.name===cartNameFilter)&&(!cartCategoryFilter||x.category===cartCategoryFilter)&&(!needle||String(x.name||'').toLocaleLowerCase().includes(needle)||String(x.category||'').toLocaleLowerCase().includes(needle)));
+ const categories=[...new Set(cart.map(x=>x.category).filter(Boolean))].sort();
+ const filterButtons=(label,kind,values,selected)=>values.length?'<span class="filter-label">'+label+'</span>'+values.map(v=>'<button type="button" class="pill filter-chip '+(selected===v?'vault-filter-active':'')+'" onclick=\'setCartFilter("'+kind+'",'+JSON.stringify(v)+')\'>'+esc(v)+'</button>').join(''):'';
+ const filterBar='<div class="cart-search-row"><input id="cartSearchInput" type="search" placeholder="Search product or category..." value="'+esc(cartSearchQuery)+'" oninput="setCartSearch(this.value)" aria-label="Search shopping cart by product or category"></div><label class="cart-filter-toggle"><input type="checkbox" '+(cartProductFilterEnabled?'checked':'')+' onchange="toggleCartProductFilter(this.checked)"><span>Enable Product Filter</span></label><div class="cart-filter-bar">'+filterButtons('Category','category',categories,cartCategoryFilter)+((cartNameFilter||cartCategoryFilter||cartSearchQuery)?'<button class="secondary" type="button" onclick="clearCartFilters()">Clear filters</button>':'')+'</div>';
+ const rows=filtered.map(({x,i})=>{const name=cartProductFilterEnabled?'<button type="button" class="pill product-pill filter-chip" onclick=\'setCartFilter("name",'+JSON.stringify(x.name)+')\'>'+esc(x.name)+'</button>':'<strong>'+esc(x.name)+'</strong>';const category=x.category?'<button type="button" class="pill filter-chip" onclick=\'setCartFilter("category",'+JSON.stringify(x.category)+')\'>'+esc(x.category)+'</button>':'<span class="muted"></span>';return '<div class="record cart-record"><div class="cart-main"><div class="cart-heading">'+name+category+'</div><div class="record-actions"><button class="primary" onclick="makePurchased('+i+')">Make purchased</button><button class="secondary danger" onclick="removeCart('+i+')">Remove</button></div></div></div>'}).join('');
+ $('cartList').innerHTML=cart.length?filterBar+(rows||'<div class="empty">No shopping cart items match these filters.</div>'):'<div class="empty">Your shopping cart is empty. Add products from Grocery Vault.</div>';
+ if(searchHadFocus){const search=$('cartSearchInput');if(search){search.focus();if(searchCaret!==null)search.setSelectionRange(searchCaret,searchCaret)}}
+}
+$('clearCart').onclick=()=>{if(confirm('Clear all items from shopping cart?')){cart=[];writeStore('mgt-cart-v1',cart);renderCart();}};
+let inventoryCategoryFilter='',inventoryBrandFilter='';
+window.setInventoryFilter=(kind,value)=>{if(kind==='category')inventoryCategoryFilter=inventoryCategoryFilter===value?'':value;else if(kind==='brand')inventoryBrandFilter=inventoryBrandFilter===value?'':value;renderInventory()};
+window.clearInventoryFilters=()=>{inventoryCategoryFilter='';inventoryBrandFilter='';renderInventory()};
+let editingExpiryId=null;
+function openExpiryEdit(id){const x=inventory.find(v=>v.id===id);if(!x)return;editingExpiryId=id;$('expiryEditProduct').textContent=[x.name,x.category,x.brand].filter(Boolean).join(' · ');$('expiryEditQty').value=x.qty??1;$('expiryEditUnit').value=x.unit||'pcs';$('expiryEditDate').value=x.expiry||'';$('expiryEditModal').classList.remove('hidden')}
+function closeExpiryEdit(){$('expiryEditModal').classList.add('hidden');editingExpiryId=null}
+$('closeExpiryEdit').onclick=closeExpiryEdit;$('cancelExpiryEdit').onclick=closeExpiryEdit;$('expiryEditModal').addEventListener('click',e=>{if(e.target===$('expiryEditModal'))closeExpiryEdit()});
+$('expiryEditForm').addEventListener('submit',async e=>{e.preventDefault();const x=inventory.find(v=>v.id===editingExpiryId);if(!x)return;const qty=Number($('expiryEditQty').value),unit=$('expiryEditUnit').value,expiry=$('expiryEditDate').value;if(!Number.isFinite(qty)||qty<=0||!expiry)return;const oldExpiry=x.expiry;x.qty=qty;x.unit=unit;x.expiry=expiry;
+ if(x.sourceCartId){const c=cart.find(v=>v.id===x.sourceCartId);if(c&&Array.isArray(c.expiryBatches)){const b=c.expiryBatches[x.batchIndex??0];if(b){b.qty=qty;b.unit=unit;b.expiry=expiry;}writeStore('mgt-cart-v1',cart)}}
+ if(x.sourcePurchaseId){const purchase=(await all()).find(v=>v.id===x.sourcePurchaseId);if(purchase){const batches=Array.isArray(purchase.expiryBatches)?purchase.expiryBatches:[];const idx=Number(x.batchIndex)||0;if(batches[idx]){batches[idx]={...batches[idx],qty,unit,expiry};purchase.expiryBatches=batches;await put(purchase)}}}
+ writeStore('mgt-inventory-v1',inventory);closeExpiryEdit();renderInventory();
+});
+function renderInventory(){
+ const categories=[...new Set(inventory.filter(x=>x.expiry).map(x=>x.category).filter(Boolean))].sort();const brands=[...new Set(inventory.filter(x=>x.expiry).map(x=>x.brand).filter(Boolean))].sort();
+ const filters=(label,kind,values,selected,cls='')=>values.length?`<span class="filter-label">${label}</span>`+values.map(v=>`<button type="button" class="pill ${cls} ${selected===v?'vault-filter-active':''}" onclick='setInventoryFilter("${kind}",${JSON.stringify(v)})'>${esc(v)}</button>`).join(''):'';
+ $('inventoryFilters').innerHTML=filters('Category','category',categories,inventoryCategoryFilter)+filters('Brand','brand',brands,inventoryBrandFilter,'brand-pill')+((inventoryCategoryFilter||inventoryBrandFilter)?'<button type="button" class="secondary" onclick="clearInventoryFilters()">Clear filters</button>':'');
+ const sorted=inventory.filter(x=>x.expiry&&(!inventoryCategoryFilter||x.category===inventoryCategoryFilter)&&(!inventoryBrandFilter||x.brand===inventoryBrandFilter)).slice().sort((a,b)=>a.expiry.localeCompare(b.expiry));
+ $('inventoryList').innerHTML=sorted.length?sorted.map(x=>{
+  const days=Math.ceil((new Date(x.expiry+'T00:00:00')-new Date(new Date().toDateString()))/86400000);
+  const status=days<0?`Expired ${Math.abs(days)} day(s) ago`:days===0?'Expires today':`Expires in ${days} day(s)`;
+  const brand=x.brand||(vault.find(v=>v.name.toLowerCase()===String(x.name).toLowerCase())||{}).brand||'';
+  return `<div class="expiry-record"><div class="expiry-product-meta"><strong>${esc(x.name)}</strong>${x.category?`<span class="expiry-category">${esc(x.category)}</span>`:''}<span class="expiry-brand">${brand?'Brand: '+esc(brand):'Brand not specified'}</span></div><div class="muted">${esc(x.qty)} ${esc(x.unit||'pcs')}</div><div class="expiry-status"><strong>${esc(x.expiry)}</strong><div class="muted ${days<=7?'bad':'good'}">${status}</div></div><div class="expiry-actions"><button type="button" class="secondary" onclick='openExpiryEdit(${JSON.stringify(x.id)})'>Edit</button></div></div>`;
+ }).join(''):'<div class="empty">'+(inventory.some(x=>x.expiry)?'No expiry records match these filters.':'No products with expiry dates yet. Add an expiry date when adding a product to your shopping cart.')+'</div>';
+}
+
+renderLists();renderVault();renderCart();renderInventory();
+
+openDB().then(refresh).catch(e=>alert('Could not open local database: '+e));if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=12').catch(()=>{}));
+</script></body></html>
